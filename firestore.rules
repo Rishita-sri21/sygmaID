@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all to prevent unauthenticated data leaks
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Security assertions & global validators
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Identity item static validation helper
+    function isValidItem(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'date', 'description', 'organization'])
+        && data.id is string
+        && data.title is string && data.title.size() <= 200
+        && data.category is string && data.category.size() <= 100
+        && data.date is string && data.date.size() <= 30
+        && data.description is string && data.description.size() <= 5000
+        && data.organization is string && data.organization.size() <= 300;
+    }
+
+    // Rules for user-specific isolated subcollections
+    match /users/{userId}/digital_identity_items/{itemId} {
+      allow read: if isOwner(userId);
+      
+      allow create: if isOwner(userId) 
+        && isValidId(itemId) 
+        && isValidItem(incoming())
+        && incoming().id == itemId;
+        
+      allow update: if isOwner(userId)
+        && isValidId(itemId)
+        && isValidItem(incoming())
+        && incoming().id == itemId;
+        
+      allow delete: if isOwner(userId);
+    }
+  }
+}

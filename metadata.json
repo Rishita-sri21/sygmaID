@@ -1,0 +1,6 @@
+{
+  "name": "Digital Identity System",
+  "description": "An AI-powered Digital Identity System that transforms academic and professional documents, certificates, and resumes into a structured, connected knowledge graph and visual timeline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
